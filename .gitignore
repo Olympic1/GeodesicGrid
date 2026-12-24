@@ -181,3 +181,9 @@ UpgradeLog*.htm
 
 # Microsoft Fakes
 FakesAssemblies/
+
+# Local path to KSP for the build
+KSPDIR.props.user
+
+# Visual Studio cache
+.vs/

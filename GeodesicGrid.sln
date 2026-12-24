@@ -1,9 +1,17 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 2013
-VisualStudioVersion = 12.0.21005.1
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12511.8
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GeodesicGrid", "GeodesicGrid.csproj", "{0DF219BC-39F0-4AF8-9085-1A4120D8D536}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GeodesicGrid", "GeodesicGrid.csproj", "{0DF219BC-39F0-4AF8-9085-1A4120D8D536}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{6A0E5C4B-6E1D-4C1F-9A3B-2B8D7F0E4C11}"
+	ProjectSection(SolutionItems) = preProject
+		.gitignore = .gitignore
+		Directory.Build.props = Directory.Build.props
+		Directory.Build.targets = Directory.Build.targets
+		GeodesicGrid-LICENSE.txt = GeodesicGrid-LICENSE.txt
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
