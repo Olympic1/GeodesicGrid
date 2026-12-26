@@ -107,23 +107,33 @@ namespace GeodesicGrid
         }
 
         /// <summary>
-        /// Finds the triangle at a coarser level that belongs to this one.
+        /// Finds the larger triangle that this one is a part of: the reverse of <see cref="GetChildren"/>.
         /// </summary>
-        /// <param name="level">The coarser level.</param>
-        /// <remarks>
-        /// This is not exactly the reverse of <see cref="GetChildren"/>. The three children in the corners give their
-        /// real parent, but the one in the middle gives the triangle next to it: the other triangle of the same root cell.
-        /// </remarks>
+        /// <param name="level">The level of the larger triangle. This can be several levels coarser.</param>
         public Triangle GetParent(int level)
         {
             Cell cell = GetRoot();
+            FaceDirection dir = GetDirection();
 
+            // Go back one parent cell at a time, until we reach a cell that exists at the wanted level.
             while (level < cell.Level)
             {
+                // The Up child of a cell lies on the edge of its Up triangle, and both triangles in front of that child
+                // are inside it. The same goes for Down. The Straight child lies between the two triangles of its
+                // parent, so there the direction stays the same.
+                if (cell.Direction == ChildType.Up)
+                {
+                    dir = FaceDirection.Up;
+                }
+                else if (cell.Direction == ChildType.Down)
+                {
+                    dir = FaceDirection.Down;
+                }
+
                 cell = cell.GetParent();
             }
 
-            return new Triangle(cell, GetDirection());
+            return new Triangle(cell, dir);
         }
 
         /// <summary>

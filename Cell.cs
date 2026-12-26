@@ -396,7 +396,7 @@ namespace GeodesicGrid
         /// <summary>
         /// Which child of its parent this cell is, or in other words: in which direction it lies from its parent.
         /// </summary>
-        private ChildType Direction => (ChildType)(Subindex % 3);
+        internal ChildType Direction => (ChildType)(Subindex % 3);
 
         /// <summary>
         /// The position of this cell among the cells that are new at its level: 0 for the first, 1 for the second, ...
