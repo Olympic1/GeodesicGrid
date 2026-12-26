@@ -58,9 +58,7 @@ namespace GeodesicGrid
                 // But it can be closer than its lowest corner: a flat triangle cuts through the round sphere, like a straight
                 // line between two points on a circle. No point of the triangle is closer than the endless flat plane it
                 // lies in, so use the distance to that plane. The factor makes up for rounding errors.
-                Vector3[] corners = triangle.GetVertices(level)
-                    .Select(c => c.Position * heightAt(c))
-                    .ToArray();
+                Vector3[] corners = [.. triangle.GetVertices(level).Select(c => c.Position * heightAt(c))];
 
                 Vector3 normal = Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]).normalized;
                 mins[triangle.Index] = Math.Abs(Vector3.Dot(normal, corners[0])) * 0.9999f;

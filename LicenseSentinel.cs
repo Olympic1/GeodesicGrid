@@ -38,7 +38,7 @@ namespace GeodesicGrid
             {
                 File.WriteAllText(path + "-LICENSE.txt", text);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 // The folder or the file cannot be written to. Carry on without the file: an exception here
                 // would make Cell, and with it the whole library, unusable until the game restarts.
