@@ -222,21 +222,21 @@ namespace GeodesicGrid
             }
 
             Vector3 barycentric = hit.Value.BarycentricCoordinate;
-            Triangle triangle = hit.Value.Triangle;
+            hit.Value.Triangle.GetVertices(level, out Cell first, out Cell second, out Cell third);
 
             // The corners of a triangle are the centers of three cells. The barycentric coordinate says how much each
             // corner weighs at the hit point: the largest weight is the nearest corner, and so the cell that was hit.
             if ((barycentric.x >= barycentric.y) && (barycentric.x >= barycentric.z))
             {
-                return triangle.GetVertices(level).ElementAt(0);
+                return first;
             }
 
             if ((barycentric.y >= barycentric.x) && (barycentric.y >= barycentric.z))
             {
-                return triangle.GetVertices(level).ElementAt(1);
+                return second;
             }
 
-            return triangle.GetVertices(level).ElementAt(2);
+            return third;
         }
 
         /// <summary>

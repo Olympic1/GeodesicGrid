@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using GeodesicGrid.EnumerableExtensions;
 using Ray = UnityEngine.Ray;
 using Transform = UnityEngine.Transform;
 using Vector3 = UnityEngine.Vector3;
@@ -107,7 +105,7 @@ namespace GeodesicGrid
         }
 
         /// <summary>
-        /// Finds the larger triangle that this one is a part of: the reverse of <see cref="GetChildren"/>.
+        /// Finds the larger triangle that this one is a part of: the reverse of <see cref="GetChildren(int)"/>.
         /// </summary>
         /// <param name="level">The level of the larger triangle. This can be several levels coarser.</param>
         public Triangle GetParent(int level)
@@ -152,6 +150,20 @@ namespace GeodesicGrid
         /// </remarks>
         public IEnumerable<Triangle> GetChildren(int level)
         {
+            GetChildren(level, out Triangle first, out Triangle second, out Triangle third, out Triangle fourth);
+
+            yield return first;
+            yield return second;
+            yield return third;
+            yield return fourth;
+        }
+
+        /// <summary>
+        /// The same as <see cref="GetChildren(int)"/>, but without creating an object in memory.
+        /// That matters for a raycast, which asks for the children of many triangles.
+        /// </summary>
+        private void GetChildren(int level, out Triangle first, out Triangle second, out Triangle third, out Triangle fourth)
+        {
             Cell root = GetRoot();
 
             if (level <= root.Level)
@@ -162,15 +174,15 @@ namespace GeodesicGrid
             FaceDirection dir = GetDirection();
 
             // The corner at the root cell: it has the same number as we do.
-            yield return this;
+            first = this;
 
             // The corner in the Straight direction.
-            yield return new Triangle(root.GetFrontNeighbor(ChildType.Straight, level), dir);
+            second = new Triangle(root.GetFrontNeighbor(ChildType.Straight, level), dir);
 
             // The last corner and the middle. Both have the new cell on our Up or Down-side as their root.
             Cell cell = root.GetFrontNeighbor(dir == FaceDirection.Down ? ChildType.Down : ChildType.Up, level);
-            yield return new Triangle(cell, FaceDirection.Down);
-            yield return new Triangle(cell, FaceDirection.Up);
+            third = new Triangle(cell, FaceDirection.Down);
+            fourth = new Triangle(cell, FaceDirection.Up);
         }
 
         /// <summary>
@@ -183,24 +195,35 @@ namespace GeodesicGrid
         /// </remarks>
         public IEnumerable<Cell> GetVertices(int level)
         {
-            Cell root = GetRoot();
+            GetVertices(level, out Cell first, out Cell second, out Cell third);
 
-            if (level < root.Level)
+            yield return first;
+            yield return second;
+            yield return third;
+        }
+
+        /// <summary>
+        /// The same as <see cref="GetVertices(int)"/>, but without creating an object in memory.
+        /// That matters for a raycast, which asks for the corners of many triangles.
+        /// </summary>
+        internal void GetVertices(int level, out Cell first, out Cell second, out Cell third)
+        {
+            first = GetRoot();
+
+            if (level < first.Level)
             {
                 throw new ArgumentException("Cannot find triangle vertices at a level lower than the root cell");
             }
 
-            yield return root;
-
             if (GetDirection() == FaceDirection.Up)
             {
-                yield return root.GetFrontNeighbor(ChildType.Up, level);
-                yield return root.GetFrontNeighbor(ChildType.Straight, level);
+                second = first.GetFrontNeighbor(ChildType.Up, level);
+                third = first.GetFrontNeighbor(ChildType.Straight, level);
             }
             else
             {
-                yield return root.GetFrontNeighbor(ChildType.Straight, level);
-                yield return root.GetFrontNeighbor(ChildType.Down, level);
+                second = first.GetFrontNeighbor(ChildType.Straight, level);
+                third = first.GetFrontNeighbor(ChildType.Down, level);
             }
         }
 
@@ -233,35 +256,64 @@ namespace GeodesicGrid
 
             // How close the ray (made endless in both directions) gets to the center of the grid.
             float closest = (ray.origin - Vector3.Dot(ray.origin, ray.direction) * ray.direction).magnitude;
-            List<Triangle> candidates = [.. AtLevel(0)];
+            TriangleHit? nearest = null;
 
-            for (int i = 0; i < level; i++)
+            for (uint i = 0; i < CountAtLevel(0); i++)
             {
-                List<Triangle> triangles = candidates;
-                candidates = [];
-
-                foreach (Triangle triangle in triangles)
-                {
-                    // Quick check: even the highest point of this triangle is lower than the ray ever gets.
-                    float max = bounds.GetMax(triangle, i);
-
-                    if (max < closest)
-                    {
-                        continue;
-                    }
-
-                    if (IntersectsCell(ray, triangle, i, bounds.GetMin(triangle, i), max))
-                    {
-                        candidates.AddRange(triangle.GetChildren(i + 1));
-                    }
-                }
+                new Triangle(i).RaycastParts(ray, 0, level, bounds, heightAt, closest, ref nearest);
             }
 
-            // Only a few triangles are left. Test them exactly and keep the nearest hit.
-            return candidates
-                .Select(t => t.Raycast(ray, level, heightAt))
-                .Where(h => h.HasValue)
-                .MinByOrDefault(t => t.Value.Distance);
+            return nearest;
+        }
+
+        /// <summary>
+        /// Finds the first hit within this triangle, by dividing it into four again and again until the wanted level.
+        /// </summary>
+        /// <param name="ray">The ray, in the grid's own coordinates.</param>
+        /// <param name="ownLevel">The level of this triangle.</param>
+        /// <param name="level">The level of the grid to look at.</param>
+        /// <param name="bounds">The lowest and highest surface per triangle.</param>
+        /// <param name="heightAt">The distance from the center of the grid to the surface, at a cell.</param>
+        /// <param name="closest">How close the ray gets to the center of the grid.</param>
+        /// <param name="nearest">The nearest hit so far. It is replaced if there is a nearer one in this triangle.</param>
+        /// <remarks>
+        /// This method calls itself for each of the four parts. It uses no lists: a raycast can run at every frame, and
+        /// whatever it leaves behind in memory has to be cleaned up later, which makes the game stutter.
+        /// </remarks>
+        private void RaycastParts(Ray ray, int ownLevel, int level, BoundsMap bounds, Func<Cell, float> heightAt, float closest, ref TriangleHit? nearest)
+        {
+            // Small enough: test it exactly, and keep the nearest hit.
+            if (ownLevel >= level)
+            {
+                TriangleHit? hit = Raycast(ray, level, heightAt);
+
+                if (hit.HasValue && (!nearest.HasValue || hit.Value.Distance < nearest.Value.Distance))
+                {
+                    nearest = hit;
+                }
+
+                return;
+            }
+
+            // Quick check: even the highest point of this triangle is lower than the ray ever gets.
+            float max = bounds.GetMax(this, ownLevel);
+
+            if (max < closest)
+            {
+                return;
+            }
+
+            if (!IntersectsCell(ray, this, ownLevel, bounds.GetMin(this, ownLevel), max))
+            {
+                return;
+            }
+
+            GetChildren(ownLevel + 1, out Triangle first, out Triangle second, out Triangle third, out Triangle fourth);
+
+            first.RaycastParts(ray, ownLevel + 1, level, bounds, heightAt, closest, ref nearest);
+            second.RaycastParts(ray, ownLevel + 1, level, bounds, heightAt, closest, ref nearest);
+            third.RaycastParts(ray, ownLevel + 1, level, bounds, heightAt, closest, ref nearest);
+            fourth.RaycastParts(ray, ownLevel + 1, level, bounds, heightAt, closest, ref nearest);
         }
 
         /// <summary>
@@ -279,19 +331,10 @@ namespace GeodesicGrid
         public TriangleHit? Raycast(Ray ray, int level, Func<Cell, float> heightAt)
         {
             // The three corners, on the real surface.
-            Vector3 v0, v1, v2;
-
-            using (IEnumerator<Cell> vertices = GetVertices(level).GetEnumerator())
-            {
-                vertices.MoveNext();
-                v0 = vertices.Current.Position * heightAt(vertices.Current);
-
-                vertices.MoveNext();
-                v1 = vertices.Current.Position * heightAt(vertices.Current);
-
-                vertices.MoveNext();
-                v2 = vertices.Current.Position * heightAt(vertices.Current);
-            }
+            GetVertices(level, out Cell first, out Cell second, out Cell third);
+            Vector3 v0 = first.Position * heightAt(first);
+            Vector3 v1 = second.Position * heightAt(second);
+            Vector3 v2 = third.Position * heightAt(third);
 
             // Two edges of the triangle, both starting at the first corner.
             Vector3 e1 = v1 - v0;
@@ -312,7 +355,7 @@ namespace GeodesicGrid
             Vector3 s = ray.origin - v0;
             float u = f * Vector3.Dot(s, p);
 
-            if (u < 0 || u > 1)
+            if (u is < 0 or > 1)
             {
                 return null;
             }
@@ -354,14 +397,14 @@ namespace GeodesicGrid
         /// </remarks>
         private static bool IntersectsCell(Ray ray, Triangle triangle, int level, float min, float max)
         {
-            SphereIntersection(ray, max, out var first);
+            SphereIntersection(ray, max, out Vector3? entry);
 
             float radius = ray.origin.magnitude;
 
             // The ray starts above the slice: does it come in through the top?
             if (radius >= max)
             {
-                if (first.HasValue && TriangleContains(triangle, level, first.Value))
+                if (entry.HasValue && TriangleContains(triangle, level, entry.Value))
                 {
                     return true;
                 }
@@ -376,10 +419,11 @@ namespace GeodesicGrid
             }
 
             // Otherwise it has to come in through one of the three sides.
-            return triangle.GetVertices(level)
-                .Select(c => c.Position)
-                .EdgesCircular()
-                .Any(p => IntersectsFace(ray, p.Second, p.First, min, max));
+            triangle.GetVertices(level, out Cell first, out Cell second, out Cell third);
+
+            return IntersectsFace(ray, second.Position, first.Position, min, max)
+                || IntersectsFace(ray, third.Position, second.Position, min, max)
+                || IntersectsFace(ray, first.Position, third.Position, min, max);
         }
 
         /// <summary>

@@ -24,7 +24,7 @@ namespace GeodesicGrid
         /// Where in the triangle the hit is, as three weights that add up to 1.
         /// </summary>
         /// <remarks>
-        /// x, y and z belong to the first, second and third cell of <see cref="GeodesicGrid.Triangle.GetVertices"/>.
+        /// x, y and z belong to the first, second and third cell of <see cref="GeodesicGrid.Triangle.GetVertices(int)"/>.
         /// (1, 0, 0) is exactly at the first corner, (1/3, 1/3, 1/3) is in the middle.
         /// Use them to blend the values of the three cells smoothly.
         /// </remarks>
