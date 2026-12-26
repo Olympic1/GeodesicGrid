@@ -16,10 +16,10 @@ namespace GeodesicGrid.EnumerableExtensions
         {
             if (sequence == null)
             {
-                throw new ArgumentNullException("sequence");
+                throw new ArgumentNullException(nameof(sequence));
             }
 
-            return repeatFirstImpl(sequence, true);
+            return RepeatFirstImpl(sequence, true);
         }
 
         /// <summary>
@@ -29,36 +29,44 @@ namespace GeodesicGrid.EnumerableExtensions
         {
             if (sequence == null)
             {
-                throw new ArgumentNullException("sequence");
+                throw new ArgumentNullException(nameof(sequence));
             }
 
-            return repeatFirstImpl(sequence, false);
+            return RepeatFirstImpl(sequence, false);
         }
 
-        private static IEnumerable<T> repeatFirstImpl<T>(IEnumerable<T> sequence, bool throwOnEmpty)
+        /// <summary>
+        /// Does the actual work of the methods above.
+        /// </summary>
+        /// <param name="sequence">The sequence.</param>
+        /// <param name="throwOnEmpty">Whether an empty sequence is an error. If not, it stays empty.</param>
+        /// <remarks>
+        /// It is separate, because a method with "yield" only starts running when somebody enumerates the result.
+        /// This way the methods above report a missing sequence immediately.
+        /// </remarks>
+        private static IEnumerable<T> RepeatFirstImpl<T>(IEnumerable<T> sequence, bool throwOnEmpty)
         {
-            using (var enumerator = sequence.GetEnumerator())
+            using IEnumerator<T> enumerator = sequence.GetEnumerator();
+
+            if (!enumerator.MoveNext())
             {
-                if (!enumerator.MoveNext())
+                if (throwOnEmpty)
                 {
-                    if (throwOnEmpty)
-                    {
-                        throw new InvalidOperationException("Sequence is empty");
-                    }
-
-                    yield break;
+                    throw new InvalidOperationException("Sequence is empty");
                 }
 
-                T first = enumerator.Current;
-                yield return first;
-
-                while (enumerator.MoveNext())
-                {
-                    yield return enumerator.Current;
-                }
-
-                yield return first;
+                yield break;
             }
+
+            T first = enumerator.Current;
+            yield return first;
+
+            while (enumerator.MoveNext())
+            {
+                yield return enumerator.Current;
+            }
+
+            yield return first;
         }
     }
 }

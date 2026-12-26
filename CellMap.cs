@@ -15,14 +15,17 @@ namespace GeodesicGrid
     /// </remarks>
     public class CellMap<T> : IEnumerable<KeyValuePair<Cell, T>>
     {
-        private readonly T[] values;
+        /// <summary>
+        /// The values. The number of a cell is its place in this array.
+        /// </summary>
+        private readonly T[] _values;
 
         /// <summary>
         /// Creates a map for all cells at the given level, with empty (default) values.
         /// </summary>
         public CellMap(int level)
         {
-            values = new T[Cell.CountAtLevel(level)];
+            _values = new T[Cell.CountAtLevel(level)];
         }
 
         /// <summary>
@@ -32,7 +35,7 @@ namespace GeodesicGrid
         /// <param name="selector">Gives the value for a cell.</param>
         public CellMap(int level, Func<Cell, T> selector)
         {
-            values = Cell.AtLevel(level).Select(selector).ToArray();
+            _values = [.. Cell.AtLevel(level).Select(selector)];
         }
 
         /// <summary>
@@ -40,7 +43,7 @@ namespace GeodesicGrid
         /// </summary>
         public CellMap(CellMap<T> other)
         {
-            values = other.values.ToArray();
+            _values = [.. other._values];
         }
 
         /// <summary>
@@ -51,7 +54,7 @@ namespace GeodesicGrid
             get
             {
                 // The last cell is always one of the newest, so its level is the level of the map.
-                return new Cell((uint)values.Length - 1).Level;
+                return new Cell((uint)_values.Length - 1).Level;
             }
         }
 
@@ -63,21 +66,21 @@ namespace GeodesicGrid
         {
             get
             {
-                if (cell.Index >= values.Length)
+                if (cell.Index >= _values.Length)
                 {
                     throw new ArgumentException();
                 }
 
-                return values[cell.Index];
+                return _values[cell.Index];
             }
             set
             {
-                if (cell.Index >= values.Length)
+                if (cell.Index >= _values.Length)
                 {
                     throw new ArgumentException();
                 }
 
-                values[cell.Index] = value;
+                _values[cell.Index] = value;
             }
         }
 
@@ -86,12 +89,15 @@ namespace GeodesicGrid
         /// </summary>
         public IEnumerator<KeyValuePair<Cell, T>> GetEnumerator()
         {
-            for (uint i = 0; i < values.Length; i++)
+            for (uint i = 0; i < _values.Length; i++)
             {
-                yield return new KeyValuePair<Cell, T>(new Cell(i), values[i]);
+                yield return new KeyValuePair<Cell, T>(new Cell(i), _values[i]);
             }
         }
 
+        /// <summary>
+        /// The same as <see cref="GetEnumerator"/>, for old code that does not know the type of the elements.
+        /// </summary>
         IEnumerator IEnumerable.GetEnumerator()
         {
             return GetEnumerator();

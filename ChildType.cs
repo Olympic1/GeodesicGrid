@@ -5,7 +5,7 @@
     /// </summary>
     /// <remarks>
     /// <para>
-    /// For the pentagons these are real directions: Up is toward the north pole, Down is toward the south pole, and
+    /// For the pentagons these are real directions: Up is toward the North Pole, Down is toward the South Pole, and
     /// Straight goes around the planet. The finer cells take over the directions of the pentagon they descend
     /// from, so there they are only approximately right.
     /// </para>
@@ -15,13 +15,13 @@
     /// </remarks>
     public enum ChildType : byte
     {
-        /// <summary>Toward the south pole.</summary>
+        /// <summary>Toward the South Pole.</summary>
         Down = 0,
 
         /// <summary>Around the planet, between Up and Down.</summary>
         Straight = 1,
 
-        /// <summary>Toward the north pole.</summary>
+        /// <summary>Toward the North Pole.</summary>
         Up = 2,
     }
 

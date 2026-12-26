@@ -1,7 +1,7 @@
-﻿using GeodesicGrid.EnumerableExtensions;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using GeodesicGrid.EnumerableExtensions;
 using Ray = UnityEngine.Ray;
 using Transform = UnityEngine.Transform;
 using Vector3 = UnityEngine.Vector3;
@@ -26,31 +26,33 @@ namespace GeodesicGrid
     /// one: the quarter in the corner at the root cell. So a triangle only has a meaning together with a level.
     /// </para>
     /// </remarks>
-    public struct Triangle
+    public readonly struct Triangle
     {
         /// <summary>
         /// Which of the two triangles in front of the root cell it is.
         /// </summary>
         private enum FaceDirection
         {
+            /// <summary>Between the Up and Straight neighbors of the root cell.</summary>
             Up = 0,
+
+            /// <summary>Between the Straight and Down neighbors of the root cell.</summary>
             Down = 1,
         }
 
-        // 2 * (number of the root cell - 2) + direction. The - 2 is because the poles own no triangles.
-        private readonly uint index;
+        /// <summary>
+        /// The number of this triangle, from 0 to <see cref="CountAtLevel"/> - 1. This is the only data in a triangle.
+        /// </summary>
+        /// <remarks>
+        /// It is 2 * (number of the root cell - 2) + direction. The - 2 is because the poles own no triangles.
+        /// </remarks>
+        public uint Index { get; }
 
         /// <summary>
-        /// The number of this triangle, from 0 to <see cref="CountAtLevel"/> - 1.
+        /// Creates one of the two triangles in front of a cell.
         /// </summary>
-        public uint Index
-        {
-            get
-            {
-                return index;
-            }
-        }
-
+        /// <param name="cell">The root cell. Cannot be a pole, because those own no triangles.</param>
+        /// <param name="direction">Which of the two triangles.</param>
         private Triangle(Cell cell, FaceDirection direction)
         {
             if (cell.Index < 2)
@@ -58,22 +60,31 @@ namespace GeodesicGrid
                 throw new ArgumentException("Cannot root a triangle at a polar cell");
             }
 
-            index = (cell.Index - 2) * 2 + (uint)direction;
+            Index = (cell.Index - 2) * 2 + (uint)direction;
         }
 
+        /// <summary>
+        /// Creates the triangle with the given number.
+        /// </summary>
         private Triangle(uint index)
         {
-            this.index = index;
+            Index = index;
         }
 
-        private Cell getRoot()
+        /// <summary>
+        /// The cell that owns this triangle. Its center is the first corner.
+        /// </summary>
+        private Cell GetRoot()
         {
-            return new Cell(2 + index / 2);
+            return new Cell(2 + Index / 2);
         }
 
-        private FaceDirection getDirection()
+        /// <summary>
+        /// Which of the two triangles of the root cell this is.
+        /// </summary>
+        private FaceDirection GetDirection()
         {
-            return (FaceDirection)(index % 2);
+            return (FaceDirection)(Index % 2);
         }
 
         /// <summary>
@@ -105,14 +116,14 @@ namespace GeodesicGrid
         /// </remarks>
         public Triangle GetParent(int level)
         {
-            var cell = getRoot();
+            Cell cell = GetRoot();
 
             while (level < cell.Level)
             {
                 cell = cell.GetParent();
             }
 
-            return new Triangle(cell, getDirection());
+            return new Triangle(cell, GetDirection());
         }
 
         /// <summary>
@@ -131,14 +142,14 @@ namespace GeodesicGrid
         /// </remarks>
         public IEnumerable<Triangle> GetChildren(int level)
         {
-            var root = getRoot();
+            Cell root = GetRoot();
 
             if (level <= root.Level)
             {
                 throw new ArgumentException("Cannot find triangle children at level index not higher than the root cell");
             }
 
-            var dir = getDirection();
+            FaceDirection dir = GetDirection();
 
             // The corner at the root cell: it has the same number as we do.
             yield return this;
@@ -146,8 +157,8 @@ namespace GeodesicGrid
             // The corner in the Straight direction.
             yield return new Triangle(root.GetFrontNeighbor(ChildType.Straight, level), dir);
 
-            // The last corner and the middle. Both have the new cell on our Up or Down side as their root.
-            var cell = root.GetFrontNeighbor(dir == FaceDirection.Down ? ChildType.Down : ChildType.Up, level);
+            // The last corner and the middle. Both have the new cell on our Up or Down-side as their root.
+            Cell cell = root.GetFrontNeighbor(dir == FaceDirection.Down ? ChildType.Down : ChildType.Up, level);
             yield return new Triangle(cell, FaceDirection.Down);
             yield return new Triangle(cell, FaceDirection.Up);
         }
@@ -162,7 +173,7 @@ namespace GeodesicGrid
         /// </remarks>
         public IEnumerable<Cell> GetVertices(int level)
         {
-            var root = getRoot();
+            Cell root = GetRoot();
 
             if (level < root.Level)
             {
@@ -171,7 +182,7 @@ namespace GeodesicGrid
 
             yield return root;
 
-            if (getDirection() == FaceDirection.Up)
+            if (GetDirection() == FaceDirection.Up)
             {
                 yield return root.GetFrontNeighbor(ChildType.Up, level);
                 yield return root.GetFrontNeighbor(ChildType.Straight, level);
@@ -195,7 +206,7 @@ namespace GeodesicGrid
         /// in the grid's own coordinates.</param>
         /// <remarks>
         /// <para>
-        /// Testing every triangle would be slow. Instead this starts with the 20 large ones, throws away those that the
+        /// Testing every triangle would be slow. Instead, this starts with the 20 large ones, throws away those that the
         /// ray cannot touch, divides the rest into four, and repeats that until the wanted level.
         /// </para>
         /// <para>
@@ -212,25 +223,25 @@ namespace GeodesicGrid
             }
 
             // How close the ray (made endless in both directions) gets to the center of the grid.
-            var closest = (ray.origin - Vector3.Dot(ray.origin, ray.direction) * ray.direction).magnitude;
-            var candidates = new List<Triangle>(Triangle.AtLevel(0));
+            float closest = (ray.origin - Vector3.Dot(ray.origin, ray.direction) * ray.direction).magnitude;
+            List<Triangle> candidates = [.. AtLevel(0)];
 
             for (int i = 0; i < level; i++)
             {
-                var triangles = candidates;
-                candidates = new List<Triangle>();
+                List<Triangle> triangles = candidates;
+                candidates = [];
 
-                foreach (var triangle in triangles)
+                foreach (Triangle triangle in triangles)
                 {
                     // Quick check: even the highest point of this triangle is lower than the ray ever gets.
-                    var max = bounds.GetMax(triangle, i);
+                    float max = bounds.GetMax(triangle, i);
 
                     if (max < closest)
                     {
                         continue;
                     }
 
-                    if (intersectsCell(ray, triangle, i, bounds.GetMin(triangle, i), max))
+                    if (IntersectsCell(ray, triangle, i, bounds.GetMin(triangle, i), max))
                     {
                         candidates.AddRange(triangle.GetChildren(i + 1));
                     }
@@ -264,7 +275,7 @@ namespace GeodesicGrid
             // The three corners, on the real surface.
             Vector3 v0, v1, v2;
 
-            using (var vertices = GetVertices(level).GetEnumerator())
+            using (IEnumerator<Cell> vertices = GetVertices(level).GetEnumerator())
             {
                 vertices.MoveNext();
                 v0 = vertices.Current.Position * heightAt(vertices.Current);
@@ -277,11 +288,11 @@ namespace GeodesicGrid
             }
 
             // Two edges of the triangle, both starting at the first corner.
-            var e1 = v1 - v0;
-            var e2 = v2 - v0;
+            Vector3 e1 = v1 - v0;
+            Vector3 e2 = v2 - v0;
 
-            var p = Vector3.Cross(ray.direction, e2);
-            var a = Vector3.Dot(e1, p);
+            Vector3 p = Vector3.Cross(ray.direction, e2);
+            float a = Vector3.Dot(e1, p);
 
             // Zero: the ray runs parallel to the triangle. Negative: it comes from the inside.
             if (a <= 0)
@@ -291,20 +302,20 @@ namespace GeodesicGrid
 
             // u and v tell where the ray goes through the plane of the triangle, measured along the edges e1 and e2:
             // 0 is at the first corner, 1 at the end of the edge. Outside that range, the ray misses.
-            var f = 1 / a;
-            var s = ray.origin - v0;
-            var u = f * Vector3.Dot(s, p);
+            float f = 1 / a;
+            Vector3 s = ray.origin - v0;
+            float u = f * Vector3.Dot(s, p);
 
             if (u < 0 || u > 1)
             {
                 return null;
             }
 
-            var q = Vector3.Cross(s, e1);
-            var v = f * Vector3.Dot(ray.direction, q);
+            Vector3 q = Vector3.Cross(s, e1);
+            float v = f * Vector3.Dot(ray.direction, q);
 
             // Past the third edge, opposite the first corner.
-            var w = u + v;
+            float w = u + v;
 
             if (v < 0 || w > 1)
             {
@@ -312,7 +323,7 @@ namespace GeodesicGrid
             }
 
             // t is the distance along the ray. The three weights of the corners always add up to 1.
-            var t = f * Vector3.Dot(e2, q);
+            float t = f * Vector3.Dot(e2, q);
             return new TriangleHit(this, t, new Vector3(1 - w, u, v));
         }
 
@@ -328,17 +339,16 @@ namespace GeodesicGrid
         /// Imagine a slice cut out of a thick orange peel: three flat sides that point to the center of the grid,
         /// with a curved top at max and a curved bottom at min. "Cell" in the name means this slice, not a <see cref="Cell"/>.
         /// </remarks>
-        private static bool intersectsCell(Ray ray, Triangle triangle, int level, float min, float max)
+        private static bool IntersectsCell(Ray ray, Triangle triangle, int level, float min, float max)
         {
-            Vector3? first;
-            sphereIntersection(ray, max, out first);
+            SphereIntersection(ray, max, out var first);
 
-            var radius = ray.origin.magnitude;
+            float radius = ray.origin.magnitude;
 
             // The ray starts above the slice: does it come in through the top?
             if (radius >= max)
             {
-                if (first.HasValue && triangleContains(triangle, level, first.Value))
+                if (first.HasValue && TriangleContains(triangle, level, first.Value))
                 {
                     return true;
                 }
@@ -346,7 +356,7 @@ namespace GeodesicGrid
             else
             {
                 // The ray starts at the height of the slice, or below it: does it start inside?
-                if ((radius >= min) && triangleContains(triangle, level, ray.origin))
+                if ((radius >= min) && TriangleContains(triangle, level, ray.origin))
                 {
                     return true;
                 }
@@ -356,32 +366,32 @@ namespace GeodesicGrid
             return triangle.GetVertices(level)
                 .Select(c => c.Position)
                 .EdgesCircular()
-                .Any(p => intersectsFace(ray, p.Second, p.First, min, max));
+                .Any(p => IntersectsFace(ray, p.Second, p.First, min, max));
         }
 
         /// <summary>
         /// Whether a direction, seen from the center of the grid, goes through a triangle. The height does not matter.
         /// </summary>
-        private static bool triangleContains(Triangle triangle, int level, Vector3 line)
+        private static bool TriangleContains(Triangle triangle, int level, Vector3 line)
         {
             // Shoot from a distance of 1 straight to the center, at a copy of the triangle at a distance of 0.5.
             return triangle.Raycast(new Ray(line.normalized, -line), level, c => 0.5f).HasValue;
         }
 
         /// <summary>
-        /// Whether a ray comes in through one flat side of the slice described at <see cref="intersectsCell"/>.
+        /// Whether a ray comes in through one flat side of the slice described at <see cref="IntersectsCell"/>.
         /// </summary>
         /// <param name="ray">The ray, in the grid's own coordinates.</param>
         /// <param name="a">The direction of the first corner of this side.</param>
         /// <param name="b">The direction of the second corner of this side.</param>
         /// <param name="min">The distance from the center to the bottom of the side.</param>
         /// <param name="max">The distance from the center to the top of the side.</param>
-        private static bool intersectsFace(Ray ray, Vector3 a, Vector3 b, float min, float max)
+        private static bool IntersectsFace(Ray ray, Vector3 a, Vector3 b, float min, float max)
         {
             // The side lies in a plane through the center of the grid. The normal is at a right angle to that plane.
-            var normal = Vector3.Cross(a, b);
+            Vector3 normal = Vector3.Cross(a, b);
 
-            var denominator = Vector3.Dot(ray.direction, normal);
+            float denominator = Vector3.Dot(ray.direction, normal);
 
             // The ray is parallel to the side, or goes out through it instead of in.
             if (denominator >= 0)
@@ -390,11 +400,11 @@ namespace GeodesicGrid
             }
 
             // Where the ray goes through the plane.
-            var distance = -Vector3.Dot(ray.origin, normal) / denominator;
-            var point = ray.origin + distance * ray.direction;
+            float distance = -Vector3.Dot(ray.origin, normal) / denominator;
+            Vector3 point = ray.origin + distance * ray.direction;
 
             // Above the top or below the bottom.
-            var length = point.magnitude;
+            float length = point.magnitude;
 
             if (length > max)
             {
@@ -428,10 +438,10 @@ namespace GeodesicGrid
         /// <param name="point">The intersection. It is null if there is none,
         /// but also if the ray starts inside the sphere.</param>
         /// <returns>Whether the ray hits the sphere. Always true if it starts inside.</returns>
-        private static bool sphereIntersection(Ray ray, float radius, out Vector3? point)
+        private static bool SphereIntersection(Ray ray, float radius, out Vector3? point)
         {
             // Positive if the ray starts inside the sphere: then it always hits, and nobody needs to know where.
-            var a = radius * radius - ray.origin.sqrMagnitude;
+            float a = radius * radius - ray.origin.sqrMagnitude;
 
             if (a > 0)
             {
@@ -441,8 +451,8 @@ namespace GeodesicGrid
 
             // v is how far along the ray the point closest to the center is. The two intersections are
             // at the same distance on either side of it: the square root of d.
-            var v = -Vector3.Dot(ray.direction, ray.origin);
-            var d = v * v + a;
+            float v = -Vector3.Dot(ray.direction, ray.origin);
+            float d = v * v + a;
 
             // The ray passes the sphere without touching it.
             if (d < 0)
@@ -451,9 +461,9 @@ namespace GeodesicGrid
                 return false;
             }
 
-            var sqrt = (float)Math.Sqrt(d);
+            float sqrt = (float)Math.Sqrt(d);
 
-            var second = v + sqrt;
+            float second = v + sqrt;
 
             // Even the far intersection is behind the start of the ray.
             if (second < 0)
@@ -462,7 +472,7 @@ namespace GeodesicGrid
                 return false;
             }
 
-            var first = v - sqrt;
+            float first = v - sqrt;
             point = ray.origin + ray.direction * (first > 0 ? first : second);
             return true;
         }

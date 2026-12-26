@@ -12,14 +12,17 @@ namespace GeodesicGrid
     /// </remarks>
     public class CellSet : IEnumerable<Cell>
     {
-        private readonly BitArray set;
+        /// <summary>
+        /// One bit per cell: 1 if the cell is in the set. The number of a cell is its place in this array.
+        /// </summary>
+        private readonly BitArray _set;
 
         /// <summary>
         /// Creates an empty set for the cells at the given level.
         /// </summary>
         public CellSet(int level)
         {
-            set = new BitArray((int)Cell.CountAtLevel(level));
+            _set = new BitArray((int)Cell.CountAtLevel(level));
         }
 
         /// <summary>
@@ -29,10 +32,11 @@ namespace GeodesicGrid
         /// <param name="array">The saved bytes.</param>
         public CellSet(int level, byte[] array)
         {
-            set = new BitArray(array);
-
-            // The bytes contain a few bits too many, because the number of cells is not a multiple of eight.
-            set.Length = (int)Cell.CountAtLevel(level);
+            _set = new BitArray(array)
+            {
+                // The bytes contain a few bits too many, because the number of cells is not a multiple of eight.
+                Length = (int)Cell.CountAtLevel(level)
+            };
         }
 
         /// <summary>
@@ -43,21 +47,21 @@ namespace GeodesicGrid
         {
             get
             {
-                if (cell.Index >= set.Count)
+                if (cell.Index >= _set.Count)
                 {
                     throw new ArgumentException();
                 }
 
-                return set[(int)cell.Index];
+                return _set[(int)cell.Index];
             }
             set
             {
-                if (cell.Index >= set.Count)
+                if (cell.Index >= _set.Count)
                 {
                     throw new ArgumentException();
                 }
 
-                set[(int)cell.Index] = value;
+                _set[(int)cell.Index] = value;
             }
         }
 
@@ -66,15 +70,18 @@ namespace GeodesicGrid
         /// </summary>
         public IEnumerator<Cell> GetEnumerator()
         {
-            for (var i = 0; i < set.Count; i++)
+            for (int i = 0; i < _set.Count; i++)
             {
-                if (set[i])
+                if (_set[i])
                 {
                     yield return new Cell((uint)i);
                 }
             }
         }
 
+        /// <summary>
+        /// The same as <see cref="GetEnumerator"/>, for old code that does not know the type of the elements.
+        /// </summary>
         IEnumerator IEnumerable.GetEnumerator()
         {
             return GetEnumerator();
@@ -86,8 +93,8 @@ namespace GeodesicGrid
         public byte[] ToByteArray()
         {
             // Eight cells per byte, rounded up.
-            byte[] ret = new byte[(set.Length - 1) / 8 + 1];
-            set.CopyTo(ret, 0);
+            byte[] ret = new byte[(_set.Length - 1) / 8 + 1];
+            _set.CopyTo(ret, 0);
             return ret;
         }
     }

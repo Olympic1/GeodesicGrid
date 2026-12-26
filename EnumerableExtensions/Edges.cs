@@ -15,10 +15,10 @@ namespace GeodesicGrid.EnumerableExtensions
         {
             if (sequence == null)
             {
-                throw new ArgumentNullException("sequence");
+                throw new ArgumentNullException(nameof(sequence));
             }
 
-            return edgesImpl(sequence);
+            return EdgesImpl(sequence);
         }
 
         /// <summary>
@@ -29,25 +29,29 @@ namespace GeodesicGrid.EnumerableExtensions
             return sequence.RepeatFirstOrEmpty().Edges();
         }
 
-        // Separate from Edges(), because a method with "yield" only starts running when somebody enumerates the result.
-        // This way Edges() reports a missing sequence immediately.
-        private static IEnumerable<Pair<T>> edgesImpl<T>(IEnumerable<T> sequence)
+        /// <summary>
+        /// Does the actual work of <see cref="Edges"/>.
+        /// </summary>
+        /// <remarks>
+        /// It is separate, because a method with "yield" only starts running when somebody enumerates the result.
+        /// This way Edges() reports a missing sequence immediately.
+        /// </remarks>
+        private static IEnumerable<Pair<T>> EdgesImpl<T>(IEnumerable<T> sequence)
         {
-            using (var enumerator = sequence.GetEnumerator())
+            using IEnumerator<T> enumerator = sequence.GetEnumerator();
+
+            if (!enumerator.MoveNext())
             {
-                if (!enumerator.MoveNext())
-                {
-                    yield break;
-                }
+                yield break;
+            }
 
-                T previous = enumerator.Current;
+            T previous = enumerator.Current;
 
-                while (enumerator.MoveNext())
-                {
-                    T current = enumerator.Current;
-                    yield return new Pair<T>(previous, current);
-                    previous = current;
-                }
+            while (enumerator.MoveNext())
+            {
+                T current = enumerator.Current;
+                yield return new Pair<T>(previous, current);
+                previous = current;
             }
         }
     }

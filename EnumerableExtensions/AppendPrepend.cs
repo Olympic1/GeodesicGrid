@@ -28,21 +28,47 @@ namespace GeodesicGrid.EnumerableExtensions
             return new PrependIterator<T>(sequence, element);
         }
 
+        /// <summary>
+        /// A sequence with one element added at the end.
+        /// </summary>
         private sealed class AppendIterator<T> : AppendPrependIterator<T>
         {
+            /// <summary>
+            /// Adds the element at the end of the sequence.
+            /// </summary>
             public AppendIterator(IEnumerable<T> sequence, T element) : base(sequence, element) { }
         }
 
+        /// <summary>
+        /// A sequence with one element added at the start.
+        /// </summary>
         private sealed class PrependIterator<T> : AppendPrependIterator<T>
         {
+            /// <summary>
+            /// Adds the element at the start of the sequence.
+            /// </summary>
             public PrependIterator(IEnumerable<T> sequence, T element) : base(sequence, element) { }
         }
 
+        /// <summary>
+        /// What <see cref="AppendIterator{T}"/> and <see cref="PrependIterator{T}"/> have in common:
+        /// they remember the sequence and the extra element, and put them together only when somebody enumerates them.
+        /// </summary>
         private abstract class AppendPrependIterator<T> : IEnumerable<T>
         {
-            private readonly T element;
-            private readonly IEnumerable<T> sequence;
+            /// <summary>
+            /// The extra element.
+            /// </summary>
+            private readonly T _element;
 
+            /// <summary>
+            /// The sequence that the element is added to. This can be another AppendPrependIterator.
+            /// </summary>
+            private readonly IEnumerable<T> _sequence;
+
+            /// <summary>
+            /// Remembers the sequence and the extra element.
+            /// </summary>
             protected AppendPrependIterator(IEnumerable<T> sequence, T element)
             {
                 if (sequence == null)
@@ -50,20 +76,23 @@ namespace GeodesicGrid.EnumerableExtensions
                     throw new ArgumentNullException("sequence");
                 }
 
-                this.element = element;
-                this.sequence = sequence;
+                _element = element;
+                _sequence = sequence;
             }
 
+            /// <summary>
+            /// Enumerates the elements in the right order: prepended elements, the original sequence, appended elements.
+            /// </summary>
             public IEnumerator<T> GetEnumerator()
             {
                 // After many calls in a row, sequences are wrapped in each other like nesting dolls. Unwrap them all here
                 // in one loop, which is much faster than having each one enumerate the next.
-                var appends = new Stack<AppendPrependIterator<T>>();
+                Stack<AppendPrependIterator<T>> appends = new Stack<AppendPrependIterator<T>>();
                 IEnumerable<T> seq = this;
 
                 while (true)
                 {
-                    var iterator = seq as AppendPrependIterator<T>;
+                    AppendPrependIterator<T> iterator = seq as AppendPrependIterator<T>;
 
                     if (iterator == null)
                     {
@@ -77,23 +106,26 @@ namespace GeodesicGrid.EnumerableExtensions
                     }
                     else // (iterator is PrependIterator<T>)
                     {
-                        yield return iterator.element;
+                        yield return iterator._element;
                     }
 
-                    seq = iterator.sequence;
+                    seq = iterator._sequence;
                 }
 
-                foreach (var e in seq)
+                foreach (T e in seq)
                 {
                     yield return e;
                 }
 
                 while (appends.Count > 0)
                 {
-                    yield return appends.Pop().element;
+                    yield return appends.Pop()._element;
                 }
             }
 
+            /// <summary>
+            /// The same as <see cref="GetEnumerator"/>, for old code that does not know the type of the elements.
+            /// </summary>
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
             {
                 return GetEnumerator();

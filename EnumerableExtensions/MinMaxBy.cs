@@ -20,7 +20,7 @@ namespace GeodesicGrid.EnumerableExtensions
         /// <exception cref="InvalidOperationException">The sequence is empty.</exception>
         public static T MinBy<T, TKey>(this IEnumerable<T> sequence, Func<T, TKey> selector)
         {
-            return minByImpl(sequence, selector, Comparer<TKey>.Default, true);
+            return MinByImpl(sequence, selector, Comparer<TKey>.Default, true);
         }
 
         /// <summary>
@@ -31,7 +31,7 @@ namespace GeodesicGrid.EnumerableExtensions
         /// <exception cref="InvalidOperationException">The sequence is empty.</exception>
         public static T MaxBy<T, TKey>(this IEnumerable<T> sequence, Func<T, TKey> selector)
         {
-            return minByImpl(sequence, selector, new ReverseComparer<TKey>(Comparer<TKey>.Default), true);
+            return MinByImpl(sequence, selector, new ReverseComparer<TKey>(Comparer<TKey>.Default), true);
         }
 
         /// <summary>
@@ -45,10 +45,10 @@ namespace GeodesicGrid.EnumerableExtensions
         {
             if (comparer == null)
             {
-                throw new ArgumentNullException("comparer");
+                throw new ArgumentNullException(nameof(comparer));
             }
 
-            return minByImpl(sequence, selector, comparer, true);
+            return MinByImpl(sequence, selector, comparer, true);
         }
 
         /// <summary>
@@ -62,10 +62,10 @@ namespace GeodesicGrid.EnumerableExtensions
         {
             if (comparer == null)
             {
-                throw new ArgumentNullException("comparer");
+                throw new ArgumentNullException(nameof(comparer));
             }
 
-            return minByImpl(sequence, selector, new ReverseComparer<TKey>(comparer), true);
+            return MinByImpl(sequence, selector, new ReverseComparer<TKey>(comparer), true);
         }
 
         /// <summary>
@@ -75,7 +75,7 @@ namespace GeodesicGrid.EnumerableExtensions
         /// <param name="selector">Gives the key of an element: the value to compare.</param>
         public static T MinByOrDefault<T, TKey>(this IEnumerable<T> sequence, Func<T, TKey> selector)
         {
-            return minByImpl(sequence, selector, Comparer<TKey>.Default, false);
+            return MinByImpl(sequence, selector, Comparer<TKey>.Default, false);
         }
 
         /// <summary>
@@ -85,7 +85,7 @@ namespace GeodesicGrid.EnumerableExtensions
         /// <param name="selector">Gives the key of an element: the value to compare.</param>
         public static T MaxByOrDefault<T, TKey>(this IEnumerable<T> sequence, Func<T, TKey> selector)
         {
-            return minByImpl(sequence, selector, new ReverseComparer<TKey>(Comparer<TKey>.Default), false);
+            return MinByImpl(sequence, selector, new ReverseComparer<TKey>(Comparer<TKey>.Default), false);
         }
 
         /// <summary>
@@ -99,10 +99,10 @@ namespace GeodesicGrid.EnumerableExtensions
         {
             if (comparer == null)
             {
-                throw new ArgumentNullException("comparer");
+                throw new ArgumentNullException(nameof(comparer));
             }
 
-            return minByImpl(sequence, selector, comparer, false);
+            return MinByImpl(sequence, selector, comparer, false);
         }
 
         /// <summary>
@@ -116,54 +116,62 @@ namespace GeodesicGrid.EnumerableExtensions
         {
             if (comparer == null)
             {
-                throw new ArgumentNullException("comparer");
+                throw new ArgumentNullException(nameof(comparer));
             }
 
-            return minByImpl(sequence, selector, new ReverseComparer<TKey>(comparer), false);
+            return MinByImpl(sequence, selector, new ReverseComparer<TKey>(comparer), false);
         }
 
-        // All methods above end up here. The highest is found as the lowest, with the comparison reversed.
-        private static T minByImpl<T, TKey>(IEnumerable<T> sequence, Func<T, TKey> selector, IComparer<TKey> comparer, bool throwOnEmpty)
+        /// <summary>
+        /// Does the actual work of all methods above.
+        /// </summary>
+        /// <param name="sequence">The elements to choose from.</param>
+        /// <param name="selector">Gives the key of an element: the value to compare.</param>
+        /// <param name="comparer">Decides which of two keys is the lowest.</param>
+        /// <param name="throwOnEmpty">Whether an empty sequence is an error. If not, it gives the default value.</param>
+        /// <remarks>
+        /// It always looks for the lowest key. The highest is found by reversing the comparison.
+        /// </remarks>
+        private static T MinByImpl<T, TKey>(IEnumerable<T> sequence, Func<T, TKey> selector, IComparer<TKey> comparer, bool throwOnEmpty)
         {
             if (sequence == null)
             {
-                throw new ArgumentNullException("sequence");
+                throw new ArgumentNullException(nameof(sequence));
             }
 
             if (selector == null)
             {
-                throw new ArgumentNullException("selector");
+                throw new ArgumentNullException(nameof(selector));
             }
 
-            using (var enumerator = sequence.GetEnumerator())
+            using IEnumerator<T> enumerator = sequence.GetEnumerator();
+
+            if (!enumerator.MoveNext())
             {
-                if (!enumerator.MoveNext())
+                if (throwOnEmpty)
                 {
-                    if (throwOnEmpty)
-                    {
-                        throw new InvalidOperationException("Sequence is empty");
-                    }
-
-                    return default(T);
+                    throw new InvalidOperationException("Sequence is empty");
                 }
 
-                T min = enumerator.Current;
-                TKey minKey = selector(min);
-
-                while (enumerator.MoveNext())
-                {
-                    T current = enumerator.Current;
-                    TKey currentKey = selector(current);
-
-                    if (comparer.Compare(currentKey, minKey) < 0)
-                    {
-                        min = current;
-                        minKey = currentKey;
-                    }
-                }
-
-                return min;
+                return default;
             }
+
+            T min = enumerator.Current;
+            TKey minKey = selector(min);
+
+            while (enumerator.MoveNext())
+            {
+                T current = enumerator.Current;
+                TKey currentKey = selector(current);
+
+                if (comparer.Compare(currentKey, minKey) < 0)
+                {
+                    min = current;
+                    minKey = currentKey;
+                }
+            }
+
+            return min;
         }
     }
 }

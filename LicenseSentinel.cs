@@ -18,8 +18,8 @@ namespace GeodesicGrid
         /// </remarks>
         public static void Run()
         {
-            var assembly = Assembly.GetExecutingAssembly();
-            var path = assembly.Location;
+            Assembly assembly = Assembly.GetExecutingAssembly();
+            string path = assembly.Location;
 
             if (!Path.GetFileName(path).Equals("GeodesicGrid.dll", StringComparison.OrdinalIgnoreCase))
             {
@@ -31,7 +31,7 @@ namespace GeodesicGrid
             }
 
             // The text is embedded in the DLL by the build: see Directory.Build.targets.
-            var text = new StreamReader(assembly.GetManifestResourceStream("GeodesicGrid.GeodesicGrid-LICENSE.txt")).ReadToEnd();
+            string text = new StreamReader(assembly.GetManifestResourceStream("GeodesicGrid.GeodesicGrid-LICENSE.txt")).ReadToEnd();
             File.WriteAllText(path + "-LICENSE.txt", text);
         }
     }
