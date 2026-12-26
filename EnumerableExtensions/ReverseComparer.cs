@@ -2,6 +2,9 @@
 
 namespace GeodesicGrid.EnumerableExtensions
 {
+    /// <summary>
+    /// Turns a comparison around, so that the highest comes first.
+    /// </summary>
     internal class ReverseComparer<T> : IComparer<T>
     {
         private readonly IComparer<T> comparer;
@@ -14,9 +17,19 @@ namespace GeodesicGrid.EnumerableExtensions
         public int Compare(T x, T y)
         {
             int comparison = comparer.Compare(x, y);
-            if (comparison < 0) { return 1; }
-            else if (comparison > 0) { return -1; }
-            else { return 0; }
+
+            if (comparison < 0)
+            {
+                return 1;
+            }
+            else if (comparison > 0)
+            {
+                return -1;
+            }
+            else
+            {
+                return 0;
+            }
         }
     }
 }
