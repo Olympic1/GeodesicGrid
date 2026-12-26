@@ -220,8 +220,7 @@ namespace GeodesicGrid
         /// ray cannot touch, divides the rest into four, and repeats that until the wanted level.
         /// </para>
         /// <para>
-        /// The distance in the result is measured in the grid's own coordinates. It can be negative in rare cases:
-        /// then the triangle is behind the start of the ray.
+        /// The distance in the result is measured in the grid's own coordinates.
         /// </para>
         /// </remarks>
         public static TriangleHit? Raycast(Ray ray, int level, BoundsMap bounds, Func<Cell, float> heightAt, Transform gridTransform = null)
@@ -273,11 +272,8 @@ namespace GeodesicGrid
         /// <param name="heightAt">The distance from the center of the grid to the surface, at a cell.</param>
         /// <remarks>
         /// <para>
-        /// This is the well-known Möller–Trumbore algorithm. Only hits on the outside of the triangle count.
-        /// </para>
-        /// <para>
-        /// It does not check whether the triangle is in front of the start of the ray: if it is behind it,
-        /// the distance is negative.
+        /// This is the well-known Möller–Trumbore algorithm. Only hits on the outside of the triangle count,
+        /// and only if the triangle is in front of the start of the ray.
         /// </para>
         /// </remarks>
         public TriangleHit? Raycast(Ray ray, int level, Func<Cell, float> heightAt)
@@ -332,8 +328,15 @@ namespace GeodesicGrid
                 return null;
             }
 
-            // t is the distance along the ray. The three weights of the corners always add up to 1.
+            // t is the distance along the ray. Negative: the triangle is behind the start of the ray.
             float t = f * Vector3.Dot(e2, q);
+
+            if (t < 0)
+            {
+                return null;
+            }
+
+            // The three weights of the corners always add up to 1.
             return new TriangleHit(this, t, new Vector3(1 - w, u, v));
         }
 

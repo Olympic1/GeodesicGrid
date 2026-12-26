@@ -16,7 +16,7 @@ namespace GeodesicGrid
         public Triangle Triangle { get; } = triangle;
 
         /// <summary>
-        /// How far along the ray the hit is, in the grid's own coordinates. Negative if it is behind the start of the ray.
+        /// How far along the ray the hit is, in the grid's own coordinates. Never negative.
         /// </summary>
         public float Distance { get; } = distance;
 
