@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Linq;
-using GeodesicGrid.EnumerableExtensions;
-using Mathf = UnityEngine.Mathf;
+using Vector3 = UnityEngine.Vector3;
 
 namespace GeodesicGrid
 {
@@ -57,13 +56,14 @@ namespace GeodesicGrid
                 maxs[triangle.Index] = triangle.GetVertices(level).Max(heightAt);
 
                 // But it can be closer than its lowest corner: a flat triangle cuts through the round sphere, like a straight
-                // line between two points on a circle. So also look at the middle of each edge: (first + second) / 2.
-                // It is an estimate: the middle of the triangle itself can be a tiny bit closer still.
-                float min = Mathf.Sqrt(triangle.GetVertices(level)
-                    .EdgesCircular()
-                    .Min(e => (e.First.Position * heightAt(e.First) + e.Second.Position * heightAt(e.Second)).sqrMagnitude)) / 2;
+                // line between two points on a circle. No point of the triangle is closer than the endless flat plane it
+                // lies in, so use the distance to that plane. The factor makes up for rounding errors.
+                Vector3[] corners = triangle.GetVertices(level)
+                    .Select(c => c.Position * heightAt(c))
+                    .ToArray();
 
-                mins[triangle.Index] = Math.Min(min, triangle.GetVertices(level).Min(heightAt));
+                Vector3 normal = Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]).normalized;
+                mins[triangle.Index] = Math.Abs(Vector3.Dot(normal, corners[0])) * 0.9999f;
             }
 
             // The coarser levels, from fine to coarse: the lowest and highest of the four children.
@@ -92,7 +92,8 @@ namespace GeodesicGrid
         }
 
         /// <summary>
-        /// The lowest surface in a triangle at the given level, as a distance from the center of the grid (an estimate).
+        /// A lower limit for the surface in a triangle at the given level, as a distance from the center of the grid.
+        /// The surface is never lower than this, but its real lowest point can be a bit higher.
         /// </summary>
         public float GetMin(Triangle triangle, int level)
         {
