@@ -8,6 +8,7 @@
     Build:    dotnet build GeodesicGrid.sln -c Release      -> bin\Release\GeodesicGrid.dll
     Install:  dotnet build GeodesicGrid.csproj -c Release -t:Install
               (copies it into KSP's GameData\Kethane\Plugins)
+    Test:     dotnet test GeodesicGrid.sln
 
     Release reproduces the old Makefile:  mcs -optimize -debug -t:library -r:UnityEngine.CoreModule
     Debug is the same, but without -optimize and with DEBUG;TRACE defined.

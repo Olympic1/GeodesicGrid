@@ -6,6 +6,9 @@
     <!-- The project is in the root of the repository: without this, Visual Studio also lists .gitignore,
          Directory.Build.props, ... between the source files. They are in Solution Items instead. -->
     <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
+
+    <!-- The test project is inside the folder of this one. Its files do not belong in our DLL. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

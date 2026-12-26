@@ -101,6 +101,7 @@ and so do cells near the poles, where the directions turn. That is what most of 
 | `IntMath.cs` | Power and logarithm for whole numbers |
 | `EnumerableExtensions/` | Small general helpers for lists |
 | `LicenseSentinel.cs` | Writes the license next to the DLL |
+| `Tests/` | Automatic checks of all of the above. Not part of the DLL |
 
 ## Example
 
@@ -135,6 +136,26 @@ Cell? hit = Cell.Raycast(ray, level, bounds, c => heights[c], planetTransform);
 ## Building
 
 See the explanation at the top of `Directory.Build.props`.
+
+## Testing
+
+```
+dotnet test GeodesicGrid.sln
+```
+
+Or use the Test Explorer in Visual Studio. Run the tests after every change: they check, among other things, that
+
+- every cell keeps its number and its place, because saved games depend on that;
+- neighbors, parents and children agree with each other;
+- `Containing` and `Raycast` give the same answer as trying every cell or triangle one by one.
+
+To see how fast a raycast is, compared with the version before December 2026:
+
+```
+dotnet test GeodesicGrid.sln -c Release --filter TestCategory=Performance --logger "console;verbosity=detailed"
+```
+
+KSP has to be installed, just like for building, but it does not have to be running.
 
 ## License
 

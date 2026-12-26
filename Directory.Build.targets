@@ -24,7 +24,7 @@
   </Target>
 
   <!-- The old "make install": the DLL goes into KSP's GameData\Kethane\Plugins. -->
-  <Target Name="Install" DependsOnTargets="Build">
+  <Target Name="Install" DependsOnTargets="Build" Condition="'$(IsTestProject)' != 'true'">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(KSPGameData)\Plugins" />
     <Message Importance="high" Text="$(AssemblyName) $(Version) ($(Configuration)) installed in $(KSPGameData)\Plugins" />
   </Target>

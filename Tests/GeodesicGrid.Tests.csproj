@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Checks the library automatically. Run all tests with:  dotnet test GeodesicGrid.sln
+    KSP does not have to be running, but it does have to be installed: the tests use its UnityEngine.CoreModule.dll.
+  -->
+
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <!-- The tests run in Windows' own .NET Framework, not in KSP. So this undoes the KSP part of Directory.Build.props. -->
+  <PropertyGroup>
+    <NoStdLib>false</NoStdLib>
+    <DisableImplicitFrameworkReferences>false</DisableImplicitFrameworkReferences>
+    <AutomaticallyUseReferenceAssemblyPackages>true</AutomaticallyUseReferenceAssemblyPackages>
+    <FrameworkPathOverride></FrameworkPathOverride>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <KSPReference Remove="@(KSPReference)" />
+    <!-- Private: copy it next to the tests, because KSP is not there to supply it. -->
+    <KSPReference Include="UnityEngine.CoreModule" Private="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GeodesicGrid.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="NUnit" Version="4.0.1" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+  </ItemGroup>
+
+</Project>
