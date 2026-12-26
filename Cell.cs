@@ -283,9 +283,6 @@ namespace GeodesicGrid
         /// </summary>
         /// <param name="line">The direction from the center of the grid. The length does not matter.</param>
         /// <param name="level">The level of the grid.</param>
-        /// <remarks>
-        /// Very close to the border between two cells, this sometimes returns the cell on the other side of that border.
-        /// </remarks>
         public static Cell Containing(Vector3 line, int level)
         {
             // Start at the nearest pole and move to the best neighbor, once per level. The steps get smaller at every
@@ -297,7 +294,19 @@ namespace GeodesicGrid
                 closest = closest.SearchNeighbors(line, i);
             }
 
-            return closest;
+            // Usually we are there now. But close to a border the best cell can be one step further,
+            // so keep moving until no neighbor is closer.
+            while (true)
+            {
+                Cell next = closest.SearchNeighbors(line, level);
+
+                if (next == closest)
+                {
+                    return closest;
+                }
+
+                closest = next;
+            }
         }
 
         /// <summary>
