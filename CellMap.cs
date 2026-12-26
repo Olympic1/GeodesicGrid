@@ -68,7 +68,7 @@ namespace GeodesicGrid
             {
                 if (cell.Index >= _values.Length)
                 {
-                    throw new ArgumentException();
+                    throw new ArgumentException("The cell does not exist at the level of this map", nameof(cell));
                 }
 
                 return _values[cell.Index];
@@ -77,7 +77,7 @@ namespace GeodesicGrid
             {
                 if (cell.Index >= _values.Length)
                 {
-                    throw new ArgumentException();
+                    throw new ArgumentException("The cell does not exist at the level of this map", nameof(cell));
                 }
 
                 _values[cell.Index] = value;

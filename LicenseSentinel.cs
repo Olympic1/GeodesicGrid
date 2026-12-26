@@ -31,8 +31,18 @@ namespace GeodesicGrid
             }
 
             // The text is embedded in the DLL by the build: see Directory.Build.targets.
-            string text = new StreamReader(assembly.GetManifestResourceStream("GeodesicGrid.GeodesicGrid-LICENSE.txt")).ReadToEnd();
-            File.WriteAllText(path + "-LICENSE.txt", text);
+            using StreamReader reader = new(assembly.GetManifestResourceStream("GeodesicGrid.GeodesicGrid-LICENSE.txt"));
+            string text = reader.ReadToEnd();
+
+            try
+            {
+                File.WriteAllText(path + "-LICENSE.txt", text);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // The folder or the file cannot be written to. Carry on without the file: an exception here
+                // would make Cell, and with it the whole library, unusable until the game restarts.
+            }
         }
     }
 }

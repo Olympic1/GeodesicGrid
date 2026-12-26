@@ -49,7 +49,7 @@ namespace GeodesicGrid
             {
                 if (cell.Index >= _set.Count)
                 {
-                    throw new ArgumentException();
+                    throw new ArgumentException("The cell does not exist at the level of this set", nameof(cell));
                 }
 
                 return _set[(int)cell.Index];
@@ -58,7 +58,7 @@ namespace GeodesicGrid
             {
                 if (cell.Index >= _set.Count)
                 {
-                    throw new ArgumentException();
+                    throw new ArgumentException("The cell does not exist at the level of this set", nameof(cell));
                 }
 
                 _set[(int)cell.Index] = value;

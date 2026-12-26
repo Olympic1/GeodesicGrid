@@ -346,7 +346,7 @@ namespace GeodesicGrid
         {
             if (level < Level)
             {
-                throw new ArgumentException();
+                throw new ArgumentException("Cannot find neighbors at a level index lower than this cell", nameof(level));
             }
 
             // The poles have no directions of their own: go to the pentagons of the nearest ring,
@@ -678,8 +678,7 @@ namespace GeodesicGrid
 
                 if (north != down)
                 {
-                    // TODO: Exception text
-                    throw new InvalidOperationException();
+                    throw new InvalidOperationException("This top-level cell has no back neighbor in that direction");
                 }
 
                 return new Cell(Wrap(Index - 1)).Approach(direction.Flip(), level);
